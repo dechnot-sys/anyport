@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnyPort — Move your Anything app to Replit without losing your database or secrets</title>
+<meta name="description" content="Replit's official Anything import skips your database records and your secret values. AnyPort verifies your export, rebuilds a complete migration package locally in your browser, and proves the row counts match. 49 € one-shot.">
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background: #0f1220; color: #eef0ff; line-height: 1.55; }
+  main { max-width: 820px; margin: 0 auto; padding: 40px 20px 72px; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 0 0 12px; } h1 span, .brand span { color: #7ee2a8; }
+  .brand { font-weight: 800; font-size: 20px; margin-bottom: 28px; }
+  .lede { font-size: 19px; color: #c9ccef; }
+  .alert { background: #2b1620; border: 1px solid #8a3b52; border-radius: 12px; padding: 14px 18px; margin: 24px 0; }
+  .alert strong { color: #ff9db1; }
+  .cta { display: inline-block; background: #2fbf71; color: #08130c; font-weight: 700; padding: 14px 26px; border-radius: 10px; text-decoration: none; margin: 10px 8px 10px 0; }
+  .cta.secondary { background: #23264a; color: #eef0ff; border: 1px solid #4a4f7a; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 15px; }
+  th, td { border: 1px solid #2c3055; padding: 9px 12px; text-align: left; vertical-align: top; }
+  th { background: #171a2e; }
+  .no { color: #ff8f8f; } .yes { color: #7ee2a8; }
+  h2 { margin-top: 40px; font-size: 24px; }
+  .card { background: #171a2e; border: 1px solid #2c3055; border-radius: 12px; padding: 16px 20px; margin: 14px 0; }
+  .price { font-size: 40px; font-weight: 800; } .price small { font-size: 16px; color: #b9bce0; font-weight: 400; }
+  details { background: #171a2e; border: 1px solid #2c3055; border-radius: 10px; padding: 10px 16px; margin: 8px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .small { font-size: 13px; color: #b9bce0; }
+  code { background: #23264a; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">Any<span>Port</span></div>
+
+  <h1>Move your Anything app to Replit — <span>without losing your database or your secrets.</span></h1>
+  <p class="lede">Anything is shutting down. Replit's official import moves your code… and quietly leaves your <strong>database records</strong> and your <strong>secret values</strong> behind. AnyPort checks your export, rebuilds a complete migration package, and proves — table by table — that everything made it across.</p>
+
+  <div class="alert">⏰ <strong>January 4, 2027: Anything hosting is switched off</strong> and your app goes offline. Exports remain available until <strong>March 4, 2027</strong> — after that, unexported projects, databases and secrets are permanently deleted. Export now, even if you migrate later.</div>
+
+  <a class="cta" href="tool/">1 · Verify my export — free</a>
+  <a class="cta secondary" href="#get">2 · Get the full migration package — 49 €</a>
+
+  <h2>What the official path loses, and what AnyPort keeps</h2>
+  <table>
+    <tr><th></th><th>Replit's official Anything import</th><th>With AnyPort</th></tr>
+    <tr><td>Your code &amp; files</td><td class="yes">Imported (ZIP ≤ 200 MB)</td><td class="yes">Imported — same ZIP, cleaned (node_modules stripped) and completed</td></tr>
+    <tr><td><strong>Database records</strong> (your users, orders, content)</td><td class="no">“Existing database data is not migrated” — Replit's own docs</td><td class="yes">Production dump prepared for import + a count-check script: every table's row count must match the report, or you know immediately</td></tr>
+    <tr><td><strong>Secret values</strong> (API keys, DATABASE_URL…)</td><td class="no">“Secret values are not imported” — you retype everything, from memory</td><td class="yes">Checklist of every key by name + your values file ready to paste into Replit Secrets</td></tr>
+    <tr><td>Keys your code needs but your export forgot</td><td class="no">You find out in production, feature by feature</td><td class="yes">Cross-check: every <code>process.env.X</code> in your code is matched against your .env files — missing keys are listed before you migrate</td></tr>
+    <tr><td>An export that is silently incomplete</td><td class="no">Anything omits oversized databases “with a note in place” — the official flow never checks</td><td class="yes">Completeness check first: missing database or missing secrets = a red alert while you can still re-export (until March 4)</td></tr>
+    <tr><td>Anything leftovers in your code (<code>.created.app</code> URLs, <code>/integrations/</code>, upload endpoint…)</td><td class="no">Not checked</td><td class="yes">Listed, file by file, with what each one needs on Replit</td></tr>
+    <tr><td>Setup guidance</td><td>A generic prompt from Anything</td><td class="yes">A step-by-step Replit Agent prompt built from <em>your</em> report: your tables, your counts, your missing keys</td></tr>
+  </table>
+
+  <h2>How it works</h2>
+  <div class="card"><strong>1. Export</strong> from <code>anything.com/migrate</code> (the ZIP Anything emails you — code, database, assets, secrets).</div>
+  <div class="card"><strong>2. Drop the ZIP into AnyPort.</strong> Everything runs <strong>100% locally in your browser</strong> — your files and your secret values never leave your machine. You get a verification report: database tables and row counts, secret key inventory, missing keys, Anything-specific code warnings.</div>
+  <div class="card"><strong>3. Download your migration package</strong>: your app + a <code>migration-anyport/</code> folder — production database ready to import, row-count verification script, secrets checklist and values files, and the exact prompt to paste into Replit chat.</div>
+  <div class="card"><strong>4. Import on Replit, run the counts, publish.</strong> If a count doesn't match, you know before your users do.</div>
+
+  <h2 id="get">Price</h2>
+  <div class="card">
+    <div class="price">49 € <small>one-shot · no subscription · per migration package</small></div>
+    <p>The verification (step 2) is free — if your export is incomplete, fix that first and pay nothing. The paid package adds the ready-to-import database pack, the secrets pack, the count-proof scripts and your personalized Replit Agent prompt.</p>
+    <!-- STRIPE_PAYMENT_LINK: replace the href below with the Stripe payment link for "AnyPort — Migration Anything → Replit" (49 €) as soon as it exists. -->
+    <a class="cta" href="tool/">Start with the free verification</a>
+    <p class="small">Checkout is handled by Stripe. Paying customers get the package download immediately after payment.</p>
+  </div>
+
+  <h2>FAQ</h2>
+  <details><summary>My app goes offline on January 4 — is it too late after that?</summary>
+    <p>No. Hosting ends January 4, 2027, but <strong>exports stay open until March 4, 2027</strong>. Export as soon as you can, then migrate calmly. After March 4, unexported projects, databases, assets and secrets are permanently deleted — that deadline is final.</p></details>
+  <details><summary>Do you see my code or my API keys?</summary>
+    <p>No. AnyPort runs entirely in your browser tab: the ZIP is opened and processed on your machine, nothing is uploaded to any server, and the report lists secret <em>names</em> only — values stay in files only you download. Close the tab and everything is gone.</p></details>
+  <details><summary>What exactly does Replit's import skip?</summary>
+    <p>From Replit's own documentation: “Existing database data is not migrated” and “Database values and secret values are not imported.” Secrets must be re-added by hand and the database data imported manually. Anything's built-in Stripe setup also does not carry over — reconnect Stripe on Replit and release the Anything Stripe account last.</p></details>
+  <details><summary>My export is bigger than 200 MB. What now?</summary>
+    <p>Replit rejects ZIPs over 200 MB. AnyPort strips <code>node_modules</code> (Replit reinstalls dependencies), which is usually the bulk. If you are still over, export code + secrets first, then database + assets separately from Anything — and run each part through AnyPort.</p></details>
+  <details><summary>What if my export is missing the database or the secrets?</summary>
+    <p>It happens: Anything omits oversized databases with only a note in place, and skips secrets when secrets export isn't enabled on the account. AnyPort flags both as critical issues <em>before</em> you migrate. Re-export the database alone from Anything's database viewer, and check your secrets export setting — both are possible until March 4, 2027.</p></details>
+  <details><summary>Does it work for mobile (Expo) apps?</summary>
+    <p>The inventory detects <code>apps/mobile</code> and the database/secrets packs are identical. The Replit Agent prompt focuses on the web app; a mobile app's store presence needs its own release flow afterwards.</p></details>
+  <details><summary>Refunds?</summary>
+    <p>If the package fails to build from a valid Anything export, write to us with your verification report (it contains no secrets) and we will fix the tool or refund you. No questions about changed minds after a completed, verified migration.</p></details>
+
+  <p class="small">AnyPort is an independent tool, not affiliated with Anything or Replit. Deadlines and import limitations are quoted from Anything's closure notice and Replit's documentation as of January 1, 2027.</p>
+</main>
+</body>
+</html>

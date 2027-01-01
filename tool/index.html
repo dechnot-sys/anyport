@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnyPort — Anything → Replit migration tool</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background: #0f1220; color: #eef0ff; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; } h1 span { color: #7ee2a8; }
+  .sub { color: #b9bce0; margin: 0 0 24px; }
+  #drop { border: 2px dashed #4a4f7a; border-radius: 14px; padding: 44px 20px; text-align: center; background: #171a2e; cursor: pointer; }
+  #drop.over { border-color: #7ee2a8; }
+  #drop p { margin: 6px 0; color: #b9bce0; }
+  #drop strong { color: #eef0ff; font-size: 18px; }
+  .privacy { background: #12291c; border: 1px solid #2c6e49; border-radius: 10px; padding: 12px 16px; margin: 20px 0; font-size: 14px; }
+  #out { display: none; margin-top: 24px; }
+  .card { background: #171a2e; border: 1px solid #2c3055; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .card h2 { font-size: 17px; margin: 0 0 10px; }
+  table { border-collapse: collapse; } td, th { border: 1px solid #2c3055; padding: 4px 10px; font-size: 14px; text-align: left; }
+  .crit { color: #ff8f8f; } .warn { color: #ffc46b; } .ok { color: #7ee2a8; }
+  ul { margin: 6px 0; padding-left: 20px; font-size: 14px; }
+  button { background: #2fbf71; color: #08130c; border: 0; border-radius: 10px; padding: 14px 22px; font-size: 16px; font-weight: 700; cursor: pointer; width: 100%; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .small { font-size: 13px; color: #b9bce0; }
+  code { background: #23264a; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Any<span>Port</span></h1>
+  <p class="sub">Migrate your Anything app to Replit — <strong>with</strong> your database and your secrets, verified.</p>
+
+  <div class="privacy">🔒 <strong>100% local.</strong> Your export is opened and processed <em>in this browser tab</em>. Nothing — and above all none of your secret values — is uploaded to any server. Close the tab and everything is gone.</div>
+
+  <div id="drop">
+    <strong>Drop your Anything export ZIP here</strong>
+    <p>or click to choose the file you downloaded from anything.com/migrate</p>
+    <input type="file" id="file" accept=".zip" hidden>
+  </div>
+
+  <div id="out">
+    <div class="card" id="summary"></div>
+    <div class="card" id="issues"></div>
+    <button id="dl" disabled>Build my Replit migration package (.zip)</button>
+    <p class="small">The package contains your app (node_modules removed), your production database ready to import, a row-count check, your secrets checklist + values files (keep them private), and the exact prompt to paste into Replit chat.</p>
+  </div>
+
+  <p class="small">Anything hosting ends <strong>January 4, 2027</strong>. Exports stay open until <strong>March 4, 2027</strong> — after that, unexported projects, databases and secrets are permanently deleted.</p>
+</main>
+
+<script src="jszip.min.js"></script>
+<script src="converter.js"></script>
+<script>
+(function () {
+  var drop = document.getElementById('drop'), fileInput = document.getElementById('file');
+  var out = document.getElementById('out'), summary = document.getElementById('summary'),
+      issues = document.getElementById('issues'), dl = document.getElementById('dl');
+  var lastZip = null, lastResult = null, baseName = 'app';
+
+  drop.addEventListener('click', function () { fileInput.click(); });
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault(); drop.classList.remove('over');
+    if (e.dataTransfer.files.length) handle(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', function () { if (fileInput.files.length) handle(fileInput.files[0]); });
+
+  async function handle(file) {
+    baseName = file.name.replace(/\.zip$/i, '');
+    summary.innerHTML = '<h2>Reading your export…</h2>';
+    out.style.display = 'block'; dl.disabled = true;
+    try {
+      lastZip = await JSZip.loadAsync(file);
+      lastResult = await window.AnyPort.convert(lastZip);
+      render(lastResult.report);
+      dl.disabled = false;
+    } catch (err) {
+      summary.innerHTML = '<h2 class="crit">Could not read this ZIP</h2><p>' + String(err && err.message || err) + '</p>';
+    }
+  }
+
+  function render(r) {
+    var html = '<h2>Verification result</h2>';
+    html += '<p>' + r.filesInExport + ' files · web app: ' + (r.hasWeb ? 'yes' : 'not detected') + ' · mobile app: ' + (r.hasMobile ? 'yes' : 'no') + ' · assets: ' + r.assetFiles + '</p>';
+    if (r.production) {
+      html += '<p><strong>Production database:</strong> ' + r.production.tableCount + ' tables, <strong>' + r.production.totalRows + ' rows</strong></p>';
+      html += '<table><tr><th>Table</th><th>Rows</th></tr>';
+      Object.keys(r.production.tables).sort().forEach(function (k) {
+        html += '<tr><td>' + k + '</td><td>' + r.production.tables[k].rows + '</td></tr>';
+      });
+      html += '</table>';
+    } else {
+      html += '<p class="crit"><strong>Production database: NOT FOUND in this export.</strong></p>';
+    }
+    var keyCount = Object.keys(r.secrets).reduce(function (a, n) { return a + r.secrets[n].length; }, 0);
+    html += '<p><strong>Secrets:</strong> ' + keyCount + ' keys across ' + Object.keys(r.secrets).length + ' .env file(s) (names verified, values never shown here).</p>';
+    summary.innerHTML = html;
+
+    var ih = '<h2>Issues to know about</h2>';
+    if (!r.critical.length && !r.warnings.length && !Object.keys(r.flags).length) ih += '<p class="ok">Nothing flagged. Your export looks complete.</p>';
+    r.critical.forEach(function (c) { ih += '<p class="crit">🔴 ' + c + '</p>'; });
+    r.warnings.forEach(function (w) { ih += '<p class="warn">🟠 ' + w + '</p>'; });
+    var fids = Object.keys(r.flags);
+    if (fids.length) {
+      ih += '<ul>';
+      fids.forEach(function (id) { ih += '<li><strong>' + id + '</strong> — ' + r.flags[id].count + ' occurrence(s). ' + r.flags[id].why + '</li>'; });
+      ih += '</ul>';
+    }
+    issues.innerHTML = ih;
+  }
+
+  dl.addEventListener('click', async function () {
+    if (!lastZip || !lastResult) return;
+    dl.disabled = true; dl.textContent = 'Building…';
+    try {
+      var outZip = new JSZip();
+      var names = Object.keys(lastZip.files);
+      for (var i = 0; i < names.length; i++) {
+        var p = names[i], entry = lastZip.files[p];
+        if (entry.dir) continue;
+        if (p.indexOf('node_modules/') !== -1 || p.indexOf('/node_modules/') !== -1) continue;
+        if (p.indexOf('.git/') !== -1) continue;
+        outZip.file(p, await entry.async('arraybuffer'));
+      }
+      lastResult.outputs.forEach(function (o) { outZip.file(o.path, o.content); });
+      var blob = await outZip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = baseName + '-replit-migration.zip';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      dl.textContent = 'Package downloaded — now follow migration-anyport/README.md inside it';
+    } catch (err) {
+      dl.textContent = 'Error while building: ' + String(err && err.message || err);
+    }
+  });
+})();
+</script>
+</body>
+</html>
