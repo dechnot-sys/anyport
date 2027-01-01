@@ -24,6 +24,12 @@
   button:disabled { opacity: .5; cursor: wait; }
   .small { font-size: 13px; color: #b9bce0; }
   code { background: #23264a; padding: 1px 5px; border-radius: 4px; }
+  #paywall { display: none; }
+  #paywall .buy { display: block; background: #2fbf71; color: #08130c; border-radius: 10px; padding: 14px 22px; font-size: 16px; font-weight: 700; text-align: center; text-decoration: none; margin: 12px 0; }
+  .coderow { display: flex; gap: 8px; margin-top: 10px; }
+  .coderow input { flex: 1; background: #0f1220; border: 1px solid #2c3055; border-radius: 10px; color: #eef0ff; padding: 12px 14px; font-size: 15px; text-transform: uppercase; }
+  .coderow button { width: auto; padding: 12px 20px; font-size: 15px; }
+  #codeerr { color: #ff8f8f; font-size: 13px; min-height: 16px; margin: 6px 0 0; }
 </style>
 </head>
 <body>
@@ -44,6 +50,18 @@
     <div class="card" id="issues"></div>
     <button id="dl" disabled>Build my Replit migration package (.zip)</button>
     <p class="small">The package contains your app (node_modules removed), your production database ready to import, a row-count check, your secrets checklist + values files (keep them private), and the exact prompt to paste into Replit chat.</p>
+    <div class="card" id="paywall">
+      <h2>🔒 The package is the paid step — 49 €, one-shot</h2>
+      <p>The verification above is free, and it stays free. The ready-to-import migration package is unlocked with an access code, shown right after payment.</p>
+      <a class="buy" href="https://buy.stripe.com/3cIcN475d0cxbJp3Dq0x200">Get my access code — 49 €</a>
+      <p class="small">Already paid? Enter the access code Stripe showed you:</p>
+      <div class="coderow">
+        <input id="code" type="text" placeholder="XXXX-XXXX" autocomplete="off" spellcheck="false">
+        <button id="unlock" type="button">Unlock</button>
+      </div>
+      <p id="codeerr"></p>
+      <p class="small">Lost your code? Email your Stripe receipt to jlegrainpro@outlook.com and we will resend it.</p>
+    </div>
   </div>
 
   <p class="small">Anything hosting ends <strong>January 4, 2027</strong>. Exports stay open until <strong>March 4, 2027</strong> — after that, unexported projects, databases and secrets are permanently deleted.</p>
@@ -56,7 +74,56 @@
   var drop = document.getElementById('drop'), fileInput = document.getElementById('file');
   var out = document.getElementById('out'), summary = document.getElementById('summary'),
       issues = document.getElementById('issues'), dl = document.getElementById('dl');
+  var paywall = document.getElementById('paywall'), codeInput = document.getElementById('code'),
+      unlockBtn = document.getElementById('unlock'), codeErr = document.getElementById('codeerr');
   var lastZip = null, lastResult = null, baseName = 'app';
+  var CODE_HASH = 'a9b3127faa1e7ec60db332809b7a9653f8d180e4567c8b13b67c80ae570f60ac';
+  var unlocked = false;
+
+  async function hashCode(s) {
+    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+
+  async function tryUnlock(candidate, silent) {
+    var c = (candidate || '').trim().toUpperCase();
+    if (!c) { if (!silent) codeErr.textContent = 'Enter your access code.'; return false; }
+    try {
+      if (await hashCode(c) === CODE_HASH) {
+        unlocked = true;
+        try { sessionStorage.setItem('anyport_key', c); } catch (e) {}
+        codeErr.textContent = '';
+        refreshGate();
+        return true;
+      }
+    } catch (e) {}
+    if (!silent) codeErr.textContent = 'This code is not recognized. Check the code Stripe showed you after payment.';
+    return false;
+  }
+
+  function refreshGate() {
+    if (!lastResult) return;
+    if (unlocked) {
+      paywall.style.display = 'none';
+      dl.disabled = false;
+      dl.textContent = 'Build my Replit migration package (.zip)';
+    } else {
+      paywall.style.display = 'block';
+      dl.disabled = true;
+      dl.textContent = '🔒 Migration package — unlock with your access code';
+    }
+  }
+
+  unlockBtn.addEventListener('click', function () { tryUnlock(codeInput.value, false); });
+  codeInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryUnlock(codeInput.value, false); });
+
+  (async function initGate() {
+    var fromUrl = new URLSearchParams(location.search).get('key');
+    if (fromUrl && await tryUnlock(fromUrl, true)) return;
+    var saved = null;
+    try { saved = sessionStorage.getItem('anyport_key'); } catch (e) {}
+    if (saved) tryUnlock(saved, true);
+  })();
 
   drop.addEventListener('click', function () { fileInput.click(); });
   drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
@@ -75,7 +142,7 @@
       lastZip = await JSZip.loadAsync(file);
       lastResult = await window.AnyPort.convert(lastZip);
       render(lastResult.report);
-      dl.disabled = false;
+      refreshGate();
     } catch (err) {
       summary.innerHTML = '<h2 class="crit">Could not read this ZIP</h2><p>' + String(err && err.message || err) + '</p>';
     }
